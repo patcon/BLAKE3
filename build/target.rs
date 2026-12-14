@@ -67,6 +67,7 @@ pub(crate) fn validate_target() -> TargetInfo {
         && !target.starts_with("arm64e-")
         && match (arch.as_str(), os.as_str(), ptr_width.as_str()) {
             ("x86_64", "linux", "64") => linux_env,
+            ("x86_64", "macos", "64") => target_abi.is_empty(),
             ("x86_64", "windows", "64") => win_env,
             ("x86_64", "none", "64") => bare_metal,
             ("aarch64", "linux", "64") => linux_env,
@@ -83,7 +84,7 @@ pub(crate) fn validate_target() -> TargetInfo {
 
     assert!(
         supported,
-        "blake3-servil-core runs on 64-bit little-endian x86-64 (Linux GNU/musl, Windows MSVC/GNU, and bare-metal), AArch64 (Linux GNU/musl, macOS, Windows MSVC/GNU [Tier 2], and bare-metal), RISC-V (Tier 2: Linux GNU/musl and bare-metal), and Arm Cortex-M (Tier 2: thumbv8m.main-none-eabi/eabihf); for {target}, use official BLAKE3 (https://github.com/BLAKE3-team/BLAKE3)",
+        "blake3-servil-core runs on 64-bit little-endian x86-64 (Linux GNU/musl, macOS, Windows MSVC/GNU, and bare-metal), AArch64 (Linux GNU/musl, macOS, Windows MSVC/GNU [Tier 2], and bare-metal), RISC-V (Tier 2: Linux GNU/musl and bare-metal), and Arm Cortex-M (Tier 2: thumbv8m.main-none-eabi/eabihf); for {target}, use official BLAKE3 (https://github.com/BLAKE3-team/BLAKE3)",
     );
 
     let fmt = match os.as_str() {
