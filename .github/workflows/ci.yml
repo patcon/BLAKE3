@@ -234,6 +234,39 @@ jobs:
           CC=/nonexistent/cc sh tools/ci-locked.sh build -p blake3-servil --release --lib --target "$target"
         done
 
+  macos_x86_64:
+    # Intel macOS (x86_64-apple-darwin) on GitHub's Intel macOS runner: the
+    # Windows x86-64 job's native suite (core + threads + test_vectors +
+    # doctests) and its zero-C-compiler build. Correctness only, never
+    # timing: no machine of ours runs this target, and the hosted runners
+    # are too loud for a timing check (#18).
+    name: "Intel macOS (x86-64)"
+    needs: scope
+    if: needs.scope.outputs.threads_isa == 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - run: sh tools/ci-rust.sh stable
+    - run: sh tools/ci-tools.sh nextest
+    - name: print compiler version and instruction set support
+      run: rustc -vV && sysctl machdep.cpu.brand_string machdep.cpu.features machdep.cpu.leaf7_features
+    - run: sh tools/ci-locked.sh check -p blake3-servil-core --lib
+    - run: sh tools/ci-locked.sh nextest run -p blake3-servil-core --no-fail-fast
+    - run: sh tools/ci-locked.sh nextest run -p blake3-servil-core --release --no-fail-fast
+    - run: sh tools/ci-locked.sh test --doc -p blake3-servil-core
+    - name: threads
+      run: |
+        sh tools/ci-locked.sh nextest run -p blake3-servil -P ci --no-fail-fast
+        sh tools/ci-locked.sh nextest run -p blake3-servil -P ci --release
+        sh tools/ci-locked.sh test --doc -p blake3-servil
+    - name: test vectors
+      run: sh tools/ci-locked.sh nextest run -p test_vectors
+    - name: zero-CC build
+      run: |
+        CC=/nonexistent/cc sh tools/ci-locked.sh build -p blake3-servil-core --release --lib
+        CC=/nonexistent/cc sh tools/ci-locked.sh build -p blake3-servil --release --lib
+
   riscv64_tier2:
     # Tier 2 (#598): RISC-V correctness under QEMU user emulation plus the
     # bare-metal no_std build on core/ASM/verifier/CI changes. Correctness only, never timing:
